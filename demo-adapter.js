@@ -15,6 +15,7 @@ function demoContext(frame) {
 
 function family(ctx) {
   const {doc, path} = ctx;
+  if (/\/examples\/anic\//.test(path)) return 'animateicons';
   if (doc.body?.matches('[data-hb-kind]')) return 'handbook';
   if (/\/examples\/(magiccss|animate37|ctext)\//.test(path)) return 'css';
   if (/\/examples\/cdpt\//.test(path)) return 'codrops';
@@ -87,6 +88,12 @@ export function inspectDemo(frame) {
   const state = cssStates.get(ctx.doc);
   const ready = kind !== 'shader' || ctx.doc.body.dataset.renderState === 'ready';
   const isMedia=kind==='transcript-player'||kind==='voice-preview'||kind==='lesson-preview';
+  if (kind === 'animateicons') {
+    const available = ctx.doc.body.dataset.ready === 'true';
+    const reduced = ctx.win.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return {show: available && !reduced, slow: available && !reduced, reset: true,
+      slowActive: ctx.doc.body.dataset.demoSlow === 'true'};
+  }
   const canSlow=kind==='shader'?ready:kind==='replay-timers'||isMedia?!!play&&!play.disabled:canCss;
   const active=kind==='shader'?ctx.doc.body.dataset.demoSlow==='true':kind==='transcript-player'?Number(ctx.win.rate)===0.25:kind==='voice-preview'?!!mediaStates.get(ctx.doc)?.slow:!!state?.slow;
   return {show: !!play && !play.disabled && ready, slow: slow ? !slow.disabled : canSlow,
@@ -98,6 +105,11 @@ export function showDemo(frame) {
   const ctx = demoContext(frame);
   if (!ctx) return false;
   const kind = family(ctx), play = playControl(ctx, kind);
+  if (kind === 'animateicons' && ctx.doc.body.dataset.ready === 'true') {
+    const icon = ctx.doc.querySelector('animate-icons');
+    if (typeof icon?.startAnimation !== 'function') return false;
+    icon.stopAnimation?.(); icon.startAnimation(); return true;
+  }
   if (!play || play.disabled) return false;
   if (kind === 'css' && play.getAttribute('aria-pressed') === 'true') return true;
   if (kind === 'shader' && ctx.doc.body.dataset.renderState !== 'ready') return false;
@@ -119,6 +131,10 @@ export function setDemoSlow(frame, on) {
   const ctx = demoContext(frame);
   if (!ctx) return false;
   const kind = family(ctx);
+  if (kind === 'animateicons' && ctx.doc.body.dataset.ready === 'true') {
+    ctx.doc.dispatchEvent(new ctx.win.CustomEvent('uiux-set-slow', {detail:{slow:!!on}}));
+    return ctx.doc.body.dataset.demoSlow === String(!!on);
+  }
   const slow = kind === 'handbook' ? ctx.doc.querySelector('[data-hb-slowmo]') : null;
   if (slow) {
     if (slow.disabled) return false;
