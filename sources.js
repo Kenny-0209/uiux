@@ -6,7 +6,7 @@ const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;
 const norm=value=>String(value??'').normalize('NFKC').toLocaleLowerCase().trim();
 function validURL(value){try{const url=new URL(value);return ['https:','http:'].includes(url.protocol)?url.href:''}catch{return ''}}
 try{
- const response=await fetch('./sources.json?v=20261110-sites2');if(!response.ok)throw Error(`HTTP ${response.status}`);
+ const response=await fetch('./sources.json?v=20261116-origin-link');if(!response.ok)throw Error(`HTTP ${response.status}`);
  const entries=await response.json();if(!Array.isArray(entries))throw Error('Invalid source list');
  const sectionIds=new Map([...new Set(entries.map(item=>item.section||'기타'))].map((section,index)=>[section,`source-group-${index+1}`]));
  function render(){
